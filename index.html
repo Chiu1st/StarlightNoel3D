@@ -348,27 +348,26 @@
       pSize = 1.4 + rand() * 1.6;
       kind = 1.0;
     } else if (i < TREE_COUNT * 0.56) {
-      // SUBSTRUCTURE A: 14 TIERED SCALLOPED CRYSTAL GARLAND STRANDS (Swarovski chandelier arcs!)
+      // SUBSTRUCTURE A: 14 ORGANIC SPIRALING CRYSTAL GARLAND BRANCHES (circumference-weighted, zero flat top bars!)
       const tiers = 14;
-      const tierIdx = Math.floor(Math.pow(rand(), 0.72) * tiers);
+      const tierIdx = Math.min(tiers - 1, Math.floor((1.0 - Math.pow(rand(), 0.54)) * tiers));
       const hTier = tierIdx / (tiers - 1);
-      const yBase = BASE_Y + 0.42 + hTier * (TREE_H - 0.85);
-      const tierR = treeRadiusAt(hTier);
-
-      // Distinct drooping scalloped swags with sharp luminous crystal bead lines + breathing dark air between tiers!
-      const scallops = Math.max(4, Math.round(13 - hTier * 8));
       const theta = rand() * Math.PI * 2;
+      // Gentle helical pitch so garlands wrap organically like lush crystal pine branches instead of stiff flat bars!
+      const hOrganic = clamp(hTier + (theta / (Math.PI * 2) - 0.5) * (0.65 / tiers), 0.0, 0.99);
+      const yBase = BASE_Y + 0.42 + hOrganic * (TREE_H - 0.85);
+      const tierR = treeRadiusAt(hOrganic);
+
+      const scallops = Math.max(4, Math.round(13 - hOrganic * 8));
       const swagPhase = (theta * scallops / (Math.PI * 2)) % 1.0;
       const catenary = Math.sin(swagPhase * Math.PI);
-      // Smoothly taper scallop droop to zero near the diamond apex (zero W-zigzag under crown star!)
-      const droopAmt = (0.58 * Math.pow(1.0 - hTier, 1.55)) * catenary;
-      const radialFlare = 1.0 + 0.09 * (1.0 - hTier * 0.85) * Math.cos(swagPhase * Math.PI * 2);
+      const droopAmt = (0.56 * Math.pow(1.0 - hOrganic, 1.25)) * catenary;
+      const radialFlare = 1.0 + 0.09 * (1.0 - hOrganic * 0.7) * Math.cos(swagPhase * Math.PI * 2);
 
-      // Tight strand precision so every garland reads as crisp silver lace instead of thick cotton!
-      const strandR = tierR * radialFlare + (rand() - 0.5) * (0.16 * (1.0 - hTier * 0.45));
-      tx = Math.cos(theta) * Math.max(0.04, strandR);
-      ty = yBase - droopAmt + (rand() - 0.5) * 0.08;
-      tz = Math.sin(theta) * Math.max(0.04, strandR);
+      const strandR = tierR * radialFlare + (rand() - 0.5) * (0.24 * (1.0 - hOrganic * 0.4));
+      tx = Math.cos(theta) * Math.max(0.03, strandR);
+      ty = yBase - droopAmt + (rand() - 0.5) * 0.22;
+      tz = Math.sin(theta) * Math.max(0.03, strandR);
 
       const tint = rand();
       if (tint < 0.70) {
