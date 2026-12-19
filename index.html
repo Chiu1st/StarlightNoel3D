@@ -28,6 +28,37 @@
     position: fixed; left: 5.0%; top: 38.5%; transform: translateY(-50%);
     z-index: 12; pointer-events: none; opacity: 0;
   }
+  #cinema-title.align-right {
+    left: auto; right: 5.2%; text-align: right;
+  }
+  #cinema-title.align-right .ct-rule {
+    margin-left: auto;
+    background: linear-gradient(270deg, rgba(246, 208, 114, 0.92), rgba(246, 208, 114, 0.08));
+  }
+  #cinema-title.theme-emerald .ct-eyebrow {
+    color: rgba(110, 231, 183, 0.92);
+    text-shadow: 0 0 18px rgba(52, 211, 153, 0.35);
+  }
+  #cinema-title.theme-emerald .ct-main {
+    background: linear-gradient(180deg, #fff9db 0%, #f5cf6e 50%, #c8922d 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 28px rgba(245, 207, 110, 0.34)) drop-shadow(0 4px 18px rgba(0, 0, 0, 0.92));
+  }
+  #cinema-title.theme-rose .ct-eyebrow {
+    color: rgba(244, 182, 218, 0.92);
+    text-shadow: 0 0 18px rgba(244, 114, 182, 0.38);
+  }
+  #cinema-title.theme-rose .ct-main {
+    background: linear-gradient(180deg, #fff5fa 0%, #f9b8d4 48%, #c084fc 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 28px rgba(244, 114, 182, 0.36)) drop-shadow(0 4px 18px rgba(0, 0, 0, 0.92));
+  }
+  #cinema-title.theme-rose .ct-rule {
+    background: linear-gradient(90deg, rgba(249, 168, 212, 0.90), rgba(192, 132, 252, 0.12));
+  }
+  #cinema-foot.align-right {
+    left: auto; right: 5.2%; text-align: right;
+  }
   .ct-eyebrow {
     font-family: "LuxurySerif", Georgia, serif;
     font-size: clamp(11.5px, 0.76vw, 15px);
@@ -130,9 +161,11 @@
 <div id="cinema-foot" id="txt-foot">STARLIGHT NOEL · 3D PARTICLE EDITION</div>
 
 <div id="fan-dock">
-  <button class="fan-btn" id="btn-mode">✧ 极光臻藏版</button>
+  <button class="fan-btn" id="btn-t-aurora">✧ 极光星河</button>
+  <button class="fan-btn" id="btn-t-emerald">✦ 翡翠鎏金</button>
+  <button class="fan-btn" id="btn-t-rose">❀ 绯樱玫瑰</button>
   <button class="fan-btn" id="btn-text">✎ 改祝福语</button>
-  <button class="fan-btn" id="btn-firework">✦ 放烟花</button>
+  <button class="fan-btn" id="btn-firework">✺ 放烟花</button>
   <button class="fan-btn" id="btn-bgm">♫ 导入BGM</button>
   <button class="fan-btn" id="btn-replay">↻ 重播开场</button>
 </div>
@@ -157,28 +190,43 @@
 (() => {
   const params = new URLSearchParams(window.location.search);
   const VIDEO_MODE = params.get('video') === '1';
-  let SURPASS_MODE = params.get('mode') === 'surpass' || (!params.get('mode') && !VIDEO_MODE);
-  if (params.get('mode') === 'classic') SURPASS_MODE = false;
+  const rawTheme = (params.get('theme') || params.get('mode') || 'aurora').toLowerCase();
+  const THEME = (rawTheme === 'emerald' || rawTheme === 'rose') ? rawTheme : 'aurora';
+  const IS_EMERALD = (THEME === 'emerald');
+  const IS_ROSE = (THEME === 'rose');
+  let SURPASS_MODE = (rawTheme !== 'classic');
+
+  const THEME_DEFAULTS = {
+    aurora:  { eyebrow: 'WINTER SYMPHONY · 2026', l1: '落雪成星', l2: '与你共冬', sub: 'MERRY CHRISTMAS', foot: 'STARLIGHT NOEL · AURORA CINEMA EDITION' },
+    emerald: { eyebrow: 'ROYAL EMERALD · 2026',   l1: '岁末星河', l2: '平安喜乐', sub: 'MERRY CHRISTMAS', foot: 'STARLIGHT NOEL · IMPERIAL EMERALD EDITION' },
+    rose:    { eyebrow: 'STARLIGHT NEBULA · 2026', l1: '星河长明', l2: '万事顺遂', sub: 'MERRY CHRISTMAS', foot: 'STARLIGHT NOEL · ROSE NEBULA EDITION' },
+  };
+  const TD = THEME_DEFAULTS[THEME];
 
   if (VIDEO_MODE) document.getElementById('fan-dock').style.display = 'none';
-  if (params.get('l1')) document.getElementById('txt-line1').textContent = params.get('l1');
-  if (params.get('l2')) document.getElementById('txt-line2').textContent = params.get('l2');
-  if (params.get('sub')) document.getElementById('txt-sub').textContent = params.get('sub');
+  document.getElementById('txt-eyebrow').textContent = params.get('eyebrow') || TD.eyebrow;
+  document.getElementById('txt-line1').textContent = params.get('l1') || TD.l1;
+  document.getElementById('txt-line2').textContent = params.get('l2') || TD.l2;
+  document.getElementById('txt-sub').textContent = params.get('sub') || TD.sub;
 
+  const titleElInit = document.getElementById('cinema-title');
   const footEl = document.getElementById('cinema-foot');
+  if (IS_EMERALD) {
+    titleElInit.classList.add('align-right', 'theme-emerald');
+    footEl.classList.add('align-right');
+  } else if (IS_ROSE) {
+    titleElInit.classList.add('theme-rose');
+  }
   function syncModeLabels() {
-    const bm = document.getElementById('btn-mode');
-    if (bm) {
-      bm.textContent = SURPASS_MODE ? '✧ 极光臻藏版' : '✦ 1:1 经典版';
-      bm.classList.toggle('active', SURPASS_MODE);
+    for (const [id, key] of [['btn-t-aurora', 'aurora'], ['btn-t-emerald', 'emerald'], ['btn-t-rose', 'rose']]) {
+      const b = document.getElementById(id);
+      if (b) b.classList.toggle('active', THEME === key);
     }
-    footEl.textContent = SURPASS_MODE
-      ? 'STARLIGHT NOEL · AURORA CINEMA EDITION'
-      : 'STARLIGHT NOEL · 3D PARTICLE EDITION';
+    footEl.textContent = TD.foot;
   }
   syncModeLabels();
 
-  let seed = 20261225;
+  let seed = IS_EMERALD ? 20261224 : (IS_ROSE ? 20261226 : 20261225);
   function rand() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
   const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -330,20 +378,22 @@
     matComp.uniforms.tSt.value = rtStB.texture;
     matComp.uniforms.uBloom.value = bloomAmt;
     matComp.uniforms.uStreak.value = streakAmt;
-    if (SURPASS_MODE) matComp.uniforms.uStreakTint.value.set(1.06, 0.99, 0.94);
+    if (IS_EMERALD) matComp.uniforms.uStreakTint.value.set(1.06, 1.00, 0.80);
+    else if (IS_ROSE) matComp.uniforms.uStreakTint.value.set(1.08, 0.90, 1.05);
+    else if (SURPASS_MODE) matComp.uniforms.uStreakTint.value.set(1.06, 0.99, 0.94);
     else matComp.uniforms.uStreakTint.value.set(1.02, 0.99, 0.96);
     renderer.setRenderTarget(null);
     renderer.render(postScene, postCam);
   }
 
-  // ==================== LAYER 1: VELVET OBSIDIAN SKY + SURPASS SILKY AURORA VEIL ====================
+  // ==================== LAYER 1: VELVET OBSIDIAN SKY + THEME AURORA VEIL ====================
   const skyGeo = new THREE.PlaneGeometry(2, 2);
   const skyMat = new THREE.ShaderMaterial({
     depthWrite: false, depthTest: false,
-    uniforms: { uTime: { value: 0 }, uAurora: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uAurora: { value: 0 }, uThemeId: { value: IS_EMERALD ? 1.0 : (IS_ROSE ? 2.0 : 0.0) } },
     vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`,
     fragmentShader: `
-      varying vec2 vUv; uniform float uTime, uAurora;
+      varying vec2 vUv; uniform float uTime, uAurora, uThemeId;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f);
@@ -356,37 +406,38 @@
       }
       void main() {
         vec2 uv = vUv;
-        vec3 base = vec3(0.014, 0.015, 0.022);
+        vec3 base = (uThemeId > 1.5) ? vec3(0.022, 0.011, 0.032) : ((uThemeId > 0.5) ? vec3(0.008, 0.022, 0.018) : vec3(0.014, 0.015, 0.022));
         float n1 = fbm(uv * vec2(2.6, 2.2) + vec2(uTime * 0.005, -uTime * 0.003));
         float n2 = fbm(uv * vec2(3.4, 2.5) + vec2(-uTime * 0.004, 1.5));
         float bM = smoothstep(0.40, 0.88, n1) * smoothstep(0.25, 0.96, uv.x * 0.72 + uv.y * 0.62);
         float gM = smoothstep(0.44, 0.88, n2) * smoothstep(0.92, 0.12, uv.x * 0.6 + uv.y * 0.4);
-        vec3 col = base + vec3(0.036, 0.062, 0.130)*bM*0.62 + vec3(0.072, 0.056, 0.034)*gM*0.38;
+        vec3 cNeb1 = (uThemeId > 1.5) ? vec3(0.110, 0.032, 0.135) : ((uThemeId > 0.5) ? vec3(0.018, 0.095, 0.068) : vec3(0.036, 0.062, 0.130));
+        vec3 cNeb2 = (uThemeId > 1.5) ? vec3(0.125, 0.042, 0.075) : ((uThemeId > 0.5) ? vec3(0.092, 0.068, 0.022) : vec3(0.072, 0.056, 0.034));
+        vec3 col = base + cNeb1 * bM * 0.65 + cNeb2 * gM * 0.42;
 
-        // SURPASS UPGRADE: Silky Nordic Aurora Borealis Ribbons sweeping high across right-center sky!
         if (uAurora > 0.001) {
-          float arch1 = 0.64 + 0.14 * sin(uv.x * 3.1 - uTime * 0.18) + 0.06 * cos(uv.x * 5.8 + uTime * 0.12);
+          float ux = (uThemeId > 0.5 && uThemeId < 1.5) ? (1.0 - uv.x) : uv.x;
+          float arch1 = 0.64 + 0.14 * sin(ux * 3.1 - uTime * 0.18) + 0.06 * cos(ux * 5.8 + uTime * 0.12);
           float d1 = uv.y - arch1;
-          // Asymmetric vertical curtain: crisp luminous lower edge fading softly UPWARD like real aurora borealis!
           float band1 = smoothstep(-0.07, 0.015, d1) * exp(-max(0.0, d1) * 4.8);
-          float rays1 = 0.42 + 0.58 * fbm(vec2(uv.x * 19.0 - uTime * 0.14, uv.y * 2.0 - uTime * 0.05));
+          float rays1 = 0.42 + 0.58 * fbm(vec2(ux * 19.0 - uTime * 0.14, uv.y * 2.0 - uTime * 0.05));
           float rayCurtain1 = band1 * pow(rays1, 1.55);
 
-          float arch2 = 0.74 + 0.10 * cos(uv.x * 2.6 + uTime * 0.15) - 0.05 * sin(uv.x * 4.8 - uTime * 0.20);
+          float arch2 = 0.74 + 0.10 * cos(ux * 2.6 + uTime * 0.15) - 0.05 * sin(ux * 4.8 - uTime * 0.20);
           float d2 = uv.y - arch2;
           float band2 = smoothstep(-0.06, 0.015, d2) * exp(-max(0.0, d2) * 5.4);
-          float rays2 = 0.42 + 0.58 * fbm(vec2(uv.x * 14.0 + uTime * 0.11, uv.y * 1.8 + 3.1));
+          float rays2 = 0.42 + 0.58 * fbm(vec2(ux * 14.0 + uTime * 0.11, uv.y * 1.8 + 3.1));
           float rayCurtain2 = band2 * pow(rays2, 1.60);
 
-          float leftEase = smoothstep(0.06, 0.52, uv.x) * 0.82 + 0.18;
+          float sideEase = smoothstep(0.06, 0.52, ux) * 0.82 + 0.18;
           float vertMask = smoothstep(0.36, 0.62, uv.y) * smoothstep(1.02, 0.84, uv.y);
 
-          vec3 cIce  = vec3(0.18, 0.72, 0.98);
-          vec3 cRose = vec3(0.78, 0.36, 0.94);
-          vec3 cGold = vec3(0.98, 0.78, 0.42);
-          vec3 aur = (mix(cIce, cGold, clamp(d1 * 3.5 + 0.15, 0.0, 1.0)) * rayCurtain1 * 0.23
-                    + mix(cRose, cIce, smoothstep(0.2, 0.9, uv.x)) * rayCurtain2 * 0.17)
-                    * leftEase * vertMask * uAurora;
+          vec3 c1 = (uThemeId > 1.5) ? vec3(0.98, 0.42, 0.76) : ((uThemeId > 0.5) ? vec3(0.10, 0.86, 0.54) : vec3(0.18, 0.72, 0.98));
+          vec3 c2 = (uThemeId > 1.5) ? vec3(0.68, 0.34, 0.98) : ((uThemeId > 0.5) ? vec3(0.98, 0.76, 0.26) : vec3(0.78, 0.36, 0.94));
+          vec3 c3 = (uThemeId > 1.5) ? vec3(1.00, 0.76, 0.86) : ((uThemeId > 0.5) ? vec3(0.28, 0.95, 0.68) : vec3(0.98, 0.78, 0.42));
+          vec3 aur = (mix(c1, c3, clamp(d1 * 3.5 + 0.15, 0.0, 1.0)) * rayCurtain1 * 0.26
+                    + mix(c2, c1, smoothstep(0.2, 0.9, ux)) * rayCurtain2 * 0.20)
+                    * sideEase * vertMask * uAurora;
           col += aur;
         }
         gl_FragColor = vec4(col, 1.0);
@@ -444,6 +495,13 @@
       rC = 1.0; gC = 0.91; bC = 0.65;
     }
     aPos[i3] = x; aPos[i3 + 1] = y; aPos[i3 + 2] = z;
+    if (IS_EMERALD) {
+      if (rid === 1.0) { rC = 0.25; gC = 0.96; bC = 0.58; }
+      else { rC = 1.0; gC = 0.86; bC = 0.32; }
+    } else if (IS_ROSE) {
+      if (rid === 1.0) { rC = 0.82; gC = 0.52; bC = 1.0; }
+      else { rC = 1.0; gC = 0.68; bC = 0.86; }
+    }
     aCol[i3] = rC; aCol[i3 + 1] = gC; aCol[i3 + 2] = bC;
     aMeta[i3] = sz; aMeta[i3 + 1] = rid; aMeta[i3 + 2] = rand() * Math.PI * 2;
   }
@@ -579,9 +637,11 @@
   const gMeta    = new Float32Array(TREE_COUNT * 4);
 
   const BASE_Y = 1.20;
-  const TREE_H = 10.65;
+  const TREE_H = IS_ROSE ? 11.15 : (IS_EMERALD ? 10.50 : 10.65);
 
   function treeR(h) {
+    if (IS_EMERALD) return 6.45 * Math.pow(clamp(1.0 - h * 0.96, 0.0, 1.0), 1.38) + 0.12;
+    if (IS_ROSE) return 5.55 * Math.pow(clamp(1.0 - h * 0.97, 0.0, 1.0), 1.62) + 0.10;
     return 6.00 * Math.pow(clamp(1.0 - h * 0.965, 0.0, 1.0), 1.54) + 0.11;
   }
 
@@ -606,16 +666,16 @@
     let rC = 0.99, gC = 0.99, bC = 1.00;
 
     if (i < TREE_COUNT * 0.42) {
-      const tiers = 11;
+      const tiers = IS_EMERALD ? 13 : (IS_ROSE ? 10 : 11);
       const tierIdx = Math.min(tiers - 1, Math.floor((1.0 - Math.pow(rand(), 0.48)) * tiers));
       const theta = rand() * Math.PI * 2;
       const spiralTilt = (theta / (Math.PI * 2)) * (0.85 / tiers);
       const subLine = i % 3;
       const hStrand = clamp(tierIdx / tiers + spiralTilt + subLine * 0.011, 0.0, 0.97);
-      const boughs = Math.max(6, Math.round(10 - hStrand * 4));
+      const boughs = Math.max(6, Math.round((IS_EMERALD ? 12 : 10) - hStrand * 4));
       const wavePhase = ((theta * boughs / (Math.PI * 2)) + tierIdx * 0.41) % 1.0;
-      const scallop = 0.28 * (1.0 - hStrand * 0.62) * Math.sin(wavePhase * Math.PI);
-      const tipFlare = 1.0 + 0.15 * Math.pow(Math.abs(wavePhase - 0.5) * 2.0, 2.0);
+      const scallop = (IS_EMERALD ? 0.36 : 0.28) * (1.0 - hStrand * 0.62) * Math.sin(wavePhase * Math.PI);
+      const tipFlare = 1.0 + (IS_EMERALD ? 0.20 : 0.15) * Math.pow(Math.abs(wavePhase - 0.5) * 2.0, 2.0);
       const r = treeR(hStrand) * tipFlare + (rand() - 0.5) * 0.08;
 
       tx = Math.cos(theta) * r;
@@ -625,27 +685,51 @@
       kind = 2.0;
 
       const tc = rand();
-      if (tc < 0.72) { rC = 0.99; gC = 0.99; bC = 1.00; }
-      else if (tc < 0.89) { rC = 1.00; gC = 0.92; bC = 0.72; }
-      else { rC = 0.82; gC = 0.95; bC = 1.00; }
+      if (IS_EMERALD) {
+        // Lush glowing emerald pine boughs + frosted champagne-gold tips!
+        if (tc < 0.66) { rC = 0.10 + 0.12*rand(); gC = 0.84 + 0.16*rand(); bC = 0.44 + 0.18*rand(); }
+        else if (tc < 0.88) { rC = 1.00; gC = 0.85; bC = 0.34; }
+        else { rC = 1.00; gC = 0.22; bC = 0.34; } // Ruby festive sparkle
+      } else if (IS_ROSE) {
+        // Haute-couture sakura pink + rose-gold + crystal lavender!
+        if (tc < 0.52) { rC = 1.00; gC = 0.68 + 0.16*rand(); bC = 0.84 + 0.12*rand(); }
+        else if (tc < 0.78) { rC = 0.82; gC = 0.56; bC = 1.00; }
+        else { rC = 1.00; gC = 0.94; bC = 0.97; }
+      } else {
+        if (tc < 0.72) { rC = 0.99; gC = 0.99; bC = 1.00; }
+        else if (tc < 0.89) { rC = 1.00; gC = 0.92; bC = 0.72; }
+        else { rC = 0.82; gC = 0.95; bC = 1.00; }
+      }
       sz = 1.38 + Math.pow(rand(), 2.1) * 1.9;
     } else if (i < TREE_COUNT * 0.70) {
       const h = 1.0 - Math.pow(rand(), 0.55);
-      const rib = i % 8;
-      const turns = 6.2;
-      const th = (rib / 8) * Math.PI * 2 + h * turns * Math.PI * 2 + (rand() - 0.5) * 0.08;
-      const r = treeR(h) * (0.97 + 0.11 * Math.sin(h * 22.0 + rib)) + (rand() - 0.5) * 0.09;
+      const ribCount = IS_EMERALD ? 4 : (IS_ROSE ? 6 : 8);
+      const rib = i % ribCount;
+      const turns = IS_EMERALD ? 5.2 : (IS_ROSE ? 7.0 : 6.2);
+      const th = (rib / ribCount) * Math.PI * 2 + h * turns * Math.PI * 2 * (IS_EMERALD ? -1 : 1) + (rand() - 0.5) * 0.08;
+      const r = treeR(h) * (IS_EMERALD ? 1.04 : 0.97 + 0.11 * Math.sin(h * 22.0 + rib)) + (rand() - 0.5) * 0.09;
       tx = Math.cos(th) * r;
       ty = BASE_Y + 0.22 + h * (TREE_H - 0.28) + (rand() - 0.5) * 0.07;
       tz = Math.sin(th) * r;
       hNorm = h;
       kind = 2.0;
       const tc = rand();
-      if (tc < 0.68) { rC = 1.00; gC = 0.99; bC = 0.99; }
-      else { rC = 1.00; gC = 0.92; bC = 0.74; }
+      if (IS_EMERALD) {
+        // Thick molten-gold garland ribbons wrapping the emerald pine!
+        if (tc < 0.78) { rC = 1.00; gC = 0.84; bC = 0.30; }
+        else { rC = 1.00; gC = 0.96; bC = 0.78; }
+      } else if (IS_ROSE) {
+        // Double-helix rose-gold & champagne diamond ribbons!
+        if (tc < 0.58) { rC = 1.00; gC = 0.78; bC = 0.86; }
+        else if (tc < 0.84) { rC = 1.00; gC = 0.90; bC = 0.74; }
+        else { rC = 0.88; gC = 0.66; bC = 1.00; }
+      } else {
+        if (tc < 0.68) { rC = 1.00; gC = 0.99; bC = 0.99; }
+        else { rC = 1.00; gC = 0.92; bC = 0.74; }
+      }
       sz = 1.48 + Math.pow(rand(), 2.0) * 2.05;
     } else if (i < TREE_COUNT * 0.84) {
-      const tiers = 11;
+      const tiers = IS_EMERALD ? 13 : 11;
       const tierIdx = Math.min(tiers - 1, Math.floor((1.0 - Math.pow(rand(), 0.50)) * tiers));
       const hB = tierIdx / tiers;
       const boughs = Math.max(6, Math.round(10 - hB * 4));
@@ -660,7 +744,9 @@
       tz = Math.sin(th) * r;
       hNorm = clamp((ty - BASE_Y) / TREE_H, 0.0, 1.0);
       kind = 1.0;
-      rC = 0.95; gC = 0.97; bC = 1.00;
+      if (IS_EMERALD) { rC = 0.08; gC = 0.74; bC = 0.38; }
+      else if (IS_ROSE) { rC = 0.92; gC = 0.62; bC = 0.96; }
+      else { rC = 0.95; gC = 0.97; bC = 1.00; }
       sz = 1.18 + rand() * 1.45;
     } else {
       hNorm = 1.0 - Math.pow(rand(), 0.60);
@@ -671,7 +757,9 @@
       ty = BASE_Y + 0.12 + hNorm * (TREE_H - 0.18);
       tz = Math.sin(th) * rad;
       kind = 0.0;
-      rC = 1.00; gC = 0.97; bC = 0.92;
+      if (IS_EMERALD) { rC = 0.16; gC = 0.68; bC = 0.36; }
+      else if (IS_ROSE) { rC = 0.98; gC = 0.76; bC = 0.88; }
+      else { rC = 1.00; gC = 0.97; bC = 0.92; }
       sz = 1.65 + rand() * 2.2;
     }
 
@@ -691,7 +779,7 @@
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 }, uFntBloom: { value: 0 }, uMorphTree: { value: 0 },
-      uVis: { value: 0 }, uScalePx: { value: H0 / 1080.0 },
+      uVis: { value: 0 }, uScalePx: { value: H0 / 1080.0 }, uCoreMix: { value: (IS_EMERALD || IS_ROSE) ? 0.20 : 0.48 },
     },
     vertexShader: `
       attribute vec3 aFnt; attribute vec3 aTree; attribute vec3 aColor; attribute vec4 aMeta;
@@ -732,12 +820,13 @@
     `,
     fragmentShader: `
       varying vec3 vColor; varying float vA;
+      uniform float uCoreMix;
       void main() {
         float d = length(gl_PointCoord - 0.5);
         if (d > 0.5) discard;
         float core = exp(-d*d*25.0), halo = exp(-d*d*6.2)*0.38;
         float a = (core + halo) * vA;
-        gl_FragColor = vec4(mix(vColor, vec3(1.0), core * 0.48) * a, clamp(a, 0.0, 1.0));
+        gl_FragColor = vec4(mix(vColor, vec3(1.0), core * uCoreMix) * a, clamp(a, 0.0, 1.0));
       }
     `,
   });
@@ -768,7 +857,17 @@
 
       const spark = rand();
       if (spark > 0.85) { rC = 1.00; gC = 0.99; bC = 1.00; }
-      else if (flow > 0.04) {
+      else if (IS_EMERALD) {
+        const b = 0.84 + 0.16 * rand();
+        if (flow > 0.04) { rC = 0.10 * b; gC = 0.86 * b; bC = 0.48 * b; }
+        else if (flow < -0.04) { rC = 1.00 * b; gC = 0.82 * b; bC = 0.24 * b; }
+        else { rC = 1.00; gC = 0.94; bC = 0.72; }
+      } else if (IS_ROSE) {
+        const b = 0.84 + 0.16 * rand();
+        if (flow > 0.04) { rC = 0.72 * b; gC = 0.40 * b; bC = 1.00 * b; }
+        else if (flow < -0.04) { rC = 1.00 * b; gC = 0.50 * b; bC = 0.76 * b; }
+        else { rC = 1.00; gC = 0.90; bC = 0.96; }
+      } else if (flow > 0.04) {
         const b = 0.84 + 0.16 * rand();
         rC = 0.34 * b; gC = 0.83 * b; bC = 1.00 * b;
       } else if (flow < -0.04) {
@@ -781,7 +880,9 @@
       r = INNER_RING_R + gauss;
       th = rand() * Math.PI * 2;
       y = 0.03 + (rand() - 0.5) * 0.10;
-      rC = 1.00; gC = 0.99; bC = 0.97;
+      if (IS_EMERALD) { rC = 1.00; gC = 0.90; bC = 0.48; }
+      else if (IS_ROSE) { rC = 1.00; gC = 0.84; bC = 0.94; }
+      else { rC = 1.00; gC = 0.99; bC = 0.97; }
       sz = 1.7 + Math.pow(rand(), 1.5) * 2.5;
       zone = 1;
     } else if (i < POOL_COUNT * 0.68) {
@@ -789,7 +890,9 @@
       r = OUTER_RING_R + gauss;
       th = rand() * Math.PI * 2;
       y = -0.015 * r * r * 0.05 + (rand() - 0.5) * 0.09;
-      rC = 0.99; gC = 0.99; bC = 1.00;
+      if (IS_EMERALD) { rC = 1.00; gC = 0.92; bC = 0.58; }
+      else if (IS_ROSE) { rC = 1.00; gC = 0.88; bC = 0.96; }
+      else { rC = 0.99; gC = 0.99; bC = 1.00; }
       sz = 1.85 + Math.pow(rand(), 1.45) * 2.65;
       zone = 2;
     } else {
@@ -800,7 +903,15 @@
       y = -0.008 * r * r * 0.04 + (rand() - 0.5) * 0.22;
       const sp = rand();
       if (sp > 0.78) { rC = 0.99 * fade; gC = 0.99 * fade; bC = 1.00 * fade; }
-      else if (wave > 0.04) { rC = 0.38 * fade; gC = 0.84 * fade; bC = 1.00 * fade; }
+      else if (IS_EMERALD) {
+        if (wave > 0.04) { rC = 0.14 * fade; gC = 0.86 * fade; bC = 0.52 * fade; }
+        else if (wave < -0.04) { rC = 1.00 * fade; gC = 0.84 * fade; bC = 0.30 * fade; }
+        else { rC = 0.98 * fade; gC = 0.92 * fade; bC = 0.70 * fade; }
+      } else if (IS_ROSE) {
+        if (wave > 0.04) { rC = 0.76 * fade; gC = 0.44 * fade; bC = 1.00 * fade; }
+        else if (wave < -0.04) { rC = 1.00 * fade; gC = 0.54 * fade; bC = 0.80 * fade; }
+        else { rC = 0.98 * fade; gC = 0.88 * fade; bC = 0.96 * fade; }
+      } else if (wave > 0.04) { rC = 0.38 * fade; gC = 0.84 * fade; bC = 1.00 * fade; }
       else if (wave < -0.04) { rC = 1.00 * fade; gC = 0.86 * fade; bC = 0.42 * fade; }
       else { rC = 0.94 * fade; gC = 0.96 * fade; bC = 1.00 * fade; }
       sz = 1.85 + Math.pow(rand(), 1.55) * 2.55;
@@ -871,7 +982,21 @@
   const sCol = new Float32Array(STAR_COUNT * 3);
   const sMeta = new Float32Array(STAR_COUNT * 4);
 
-  const JEWELS = [
+  const JEWELS = IS_EMERALD ? [
+    [1.00, 0.20, 0.32], // Ruby Crimson
+    [1.00, 0.84, 0.26], // Imperial Gold
+    [1.00, 0.28, 0.38], // Scarlet Jewel
+    [0.24, 1.00, 0.62], // Emerald Crystal
+    [1.00, 0.92, 0.54], // Champagne Pearl
+    [1.00, 0.76, 0.18], // Warm Amber Gold
+  ] : (IS_ROSE ? [
+    [1.00, 0.50, 0.78], // Sakura Pink
+    [0.78, 0.44, 1.00], // Amethyst Violet
+    [1.00, 0.86, 0.94], // Rose Diamond
+    [1.00, 0.76, 0.62], // Rose Gold
+    [0.92, 0.62, 1.00], // Soft Lavender
+    [1.00, 0.98, 1.00], // Diamond White
+  ] : [
     [1.00, 0.98, 0.95],
     [1.00, 0.82, 0.28],
     [1.00, 0.34, 0.72],
@@ -879,7 +1004,7 @@
     [0.74, 0.48, 1.00],
     [1.00, 0.55, 0.78],
     [1.00, 0.90, 0.52],
-  ];
+  ]);
 
   for (let i = 0; i < STAR_COUNT; i++) {
     const i3 = i * 3, i4 = i * 4;
@@ -920,7 +1045,7 @@
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: {
       uTime: { value: 0 }, uFntBloom: { value: 0 }, uMorphTree: { value: 0 },
-      uVis: { value: 0 }, uScalePx: { value: H0 / 1080.0 },
+      uVis: { value: 0 }, uScalePx: { value: H0 / 1080.0 }, uCoreMix: { value: (IS_EMERALD || IS_ROSE) ? 0.20 : 0.48 },
     },
     vertexShader: `
       attribute vec3 aFnt; attribute vec3 aTree; attribute vec3 aColor; attribute vec4 aMeta;
@@ -1014,10 +1139,10 @@
     return { pts, mat };
   }
 
-  const orbCyan  = makeOrbitPts(1.48, 1.12, 0x7de6ff, Math.PI * 0.44, 0.22, 760);
-  const orbGold  = makeOrbitPts(2.14, 0.66, 0xffe484, 0.34, -0.42, 780);
-  const orbIvory = makeOrbitPts(1.74, 0.62, 0xf2f8ff, -0.44, 0.44, 680);
-  const orbRose  = makeOrbitPts(2.38, 0.54, 0xffa6d8, 0.14, 0.18, 620); // Surpass 4th prismatic halo!
+  const orbCyan  = makeOrbitPts(1.48, 1.12, IS_EMERALD ? 0x34f59b : (IS_ROSE ? 0xc084fc : 0x7de6ff), Math.PI * 0.44, 0.22, 760);
+  const orbGold  = makeOrbitPts(2.14, 0.66, IS_EMERALD ? 0xffd54f : (IS_ROSE ? 0xff8ec8 : 0xffe484), 0.34, -0.42, 780);
+  const orbIvory = makeOrbitPts(1.74, 0.62, IS_EMERALD ? 0xfff3c4 : (IS_ROSE ? 0xfff0f8 : 0xf2f8ff), -0.44, 0.44, 680);
+  const orbRose  = makeOrbitPts(2.38, 0.54, IS_EMERALD ? 0xff4d6d : (IS_ROSE ? 0xffb3da : 0xffa6d8), 0.14, 0.18, 620);
   crownGroup.add(orbCyan.pts, orbGold.pts, orbIvory.pts, orbRose.pts);
 
   function makeStarTex(isFlare = false) {
@@ -1059,19 +1184,19 @@
 
   const texStar = makeStarTex(false), texFlare = makeStarTex(true), texGlow = makeSoftGlowTex();
 
-  const crownStarMat = new THREE.SpriteMaterial({ map: texStar, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const crownStarMat = new THREE.SpriteMaterial({ map: texStar, color: IS_EMERALD ? 0xffe885 : (IS_ROSE ? 0xffd6ec : 0xffffff), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const crownStar = new THREE.Sprite(crownStarMat); crownStar.scale.set(3.2, 3.2, 1); crownGroup.add(crownStar);
 
-  const crownFlareMat = new THREE.SpriteMaterial({ map: texFlare, color: 0xfff8e6, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const crownFlareMat = new THREE.SpriteMaterial({ map: texFlare, color: IS_EMERALD ? 0xffdf70 : (IS_ROSE ? 0xffa8db : 0xfff8e6), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const crownFlare = new THREE.Sprite(crownFlareMat); crownFlare.scale.set(9.4, 1.8, 1); crownGroup.add(crownFlare);
 
-  const centerPoolGlowMat = new THREE.SpriteMaterial({ map: texGlow, color: 0xfffcf4, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const centerPoolGlowMat = new THREE.SpriteMaterial({ map: texGlow, color: IS_EMERALD ? 0xd8ffe6 : (IS_ROSE ? 0xffd8f0 : 0xfffcf4), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const centerPoolGlow = new THREE.Sprite(centerPoolGlowMat);
   centerPoolGlow.position.set(0, 0.55, 0);
   centerPoolGlow.scale.set(10.5, 2.5, 1);
   scene.add(centerPoolGlow);
 
-  const treeHeartGlowMat = new THREE.SpriteMaterial({ map: texGlow, color: 0xfff8ec, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const treeHeartGlowMat = new THREE.SpriteMaterial({ map: texGlow, color: IS_EMERALD ? 0x52ffb8 : (IS_ROSE ? 0xff94d2 : 0xfff8ec), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const treeHeartGlow = new THREE.Sprite(treeHeartGlowMat);
   treeHeartGlow.position.set(0, 4.4, 0);
   treeHeartGlow.scale.set(7.5, 8.8, 1);
@@ -1083,10 +1208,16 @@
   const bCol = new Float32Array(BURST_COUNT * 3);
   const bMeta = new Float32Array(BURST_COUNT * 3);
 
-  const BURST_COLS = [
+  const BURST_COLS = IS_EMERALD ? [
+    [1.00, 0.86, 0.34], [1.00, 0.78, 0.20], [0.24, 0.96, 0.58],
+    [1.00, 0.96, 0.80], [1.00, 0.28, 0.38], [0.50, 1.00, 0.72],
+  ] : (IS_ROSE ? [
+    [1.00, 0.62, 0.84], [0.80, 0.48, 1.00], [1.00, 0.84, 0.92],
+    [1.00, 0.96, 0.98], [1.00, 0.78, 0.68], [0.92, 0.68, 1.00],
+  ] : [
     [1.00, 0.96, 0.82], [1.00, 0.84, 0.40], [1.00, 0.90, 0.58],
     [1.00, 0.99, 0.98], [1.00, 0.96, 0.86], [0.54, 0.88, 1.00], [1.00, 0.58, 0.82],
-  ];
+  ]);
 
   for (let i = 0; i < BURST_COUNT; i++) {
     const i3 = i * 3;
@@ -1145,28 +1276,38 @@
   scene.add(burstPoints);
 
   // ==================== SYSTEM H: SYMPHONIC 3D PEONY FIREWORKS (CLASSIC + SURPASS CHOREOGRAPHY + LIVE TRIGGER) ====================
-  const FW_CLASSIC_SHELLS = [
-    { t0: 10.75, cx: 8.4, cy: 12.2, cz: -4.2, rad: 2.35, mode: 0 }, // Both modes: Upper-right hero peony!
-    { t0: 19.60, cx: 9.0, cy: 11.8, cz: -3.8, rad: 2.50, mode: 0 }, // Both modes: Act 2 encore!
-    { t0: 12.25, cx: -8.3, cy: 11.7, cz: -4.6, rad: 2.25, mode: 1 }, // Surpass ONLY: Upper-left cyan-silver crown (fades cleanly by 15.1s!)
-    { t0: 15.35, cx: 9.2, cy: 12.0, cz: -3.8, rad: 2.55, mode: 1 },  // Surpass ONLY: Upper-right grand golden-rose finale during poster hold!
-    { t0: 21.85, cx: -6.8, cy: 12.2, cz: -4.2, rad: 2.35, mode: 1 }, // Surpass ONLY: Second interactive showcase burst!
+  const FW_CLASSIC_SHELLS = IS_EMERALD ? [
+    { t0: 10.75, cx: -8.4, cy: 12.2, cz: -4.2, rad: 2.35, mode: 0 },
+    { t0: 19.60, cx: -9.0, cy: 11.8, cz: -3.8, rad: 2.50, mode: 0 },
+    { t0: 12.25, cx: 8.3, cy: 11.7, cz: -4.6, rad: 2.25, mode: 1 },
+    { t0: 15.35, cx: -9.2, cy: 12.0, cz: -3.8, rad: 2.55, mode: 1 },
+    { t0: 21.85, cx: 6.8, cy: 12.2, cz: -4.2, rad: 2.35, mode: 1 },
+  ] : [
+    { t0: 10.75, cx: 8.4, cy: 12.2, cz: -4.2, rad: 2.35, mode: 0 },
+    { t0: 19.60, cx: 9.0, cy: 11.8, cz: -3.8, rad: 2.50, mode: 0 },
+    { t0: 12.25, cx: -8.3, cy: 11.7, cz: -4.6, rad: 2.25, mode: 1 },
+    { t0: 15.35, cx: 9.2, cy: 12.0, cz: -3.8, rad: 2.55, mode: 1 },
+    { t0: 21.85, cx: -6.8, cy: 12.2, cz: -4.2, rad: 2.35, mode: 1 },
   ];
   const FW_STR = 260, FW_TP = 14, FW_N = FW_CLASSIC_SHELLS.length * FW_STR * FW_TP;
   const fwDir = new Float32Array(FW_N*3), fwOrig = new Float32Array(FW_N*3), fwCol = new Float32Array(FW_N*3);
-  const fwTim = new Float32Array(FW_N*4); // x: t0, y: rad, z: frac, w: mode(0=both, 1=surpass only)
+  const fwTim = new Float32Array(FW_N*4);
   for (let s = 0; s < FW_CLASSIC_SHELLS.length; s++) {
     const sh = FW_CLASSIC_SHELLS[s];
     for (let st = 0; st < FW_STR; st++) {
       const th = rand()*Math.PI*2, ph = Math.acos(2*rand()-1), spd = 0.45 + 0.55*Math.pow(rand(), 0.6);
       const dx = Math.sin(ph)*Math.cos(th)*spd, dy = Math.cos(ph)*spd, dz = Math.sin(ph)*Math.sin(th)*spd;
       let c;
-      if (s === 2) {
-        // Upper-left Surpass shell: Glacier-cyan + silver-diamond + pale lilac!
+      if (IS_EMERALD) {
+        const pC = (s % 2 === 0) ? [[1.0,0.84,0.28],[1.0,0.96,0.78],[1.0,0.24,0.34]] : [[0.20,0.96,0.58],[1.0,0.86,0.34],[1.0,0.98,0.88]];
+        c = pC[Math.floor(rand()*pC.length)];
+      } else if (IS_ROSE) {
+        const pC = (s % 2 === 0) ? [[1.0,0.52,0.80],[0.80,0.48,1.0],[1.0,0.94,0.98]] : [[1.0,0.78,0.68],[1.0,0.46,0.76],[0.88,0.62,1.0]];
+        c = pC[Math.floor(rand()*pC.length)];
+      } else if (s === 2) {
         const pC = [[0.35,0.90,1.0],[0.96,0.98,1.0],[0.76,0.58,1.0],[0.62,0.94,1.0]];
         c = pC[Math.floor(rand()*pC.length)];
       } else if (s === 3) {
-        // Upper-right Grand Finale Surpass shell: Champagne-gold + rose-pink + ivory!
         const pC = [[1.0,0.84,0.36],[1.0,0.46,0.78],[1.0,0.96,0.84],[1.0,0.72,0.44]];
         c = pC[Math.floor(rand()*pC.length)];
       } else {
@@ -1239,17 +1380,21 @@
   cometGeo.setAttribute('aMeta', new THREE.BufferAttribute(cmMeta, 4));
   const cometMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uAlpha: { value: 0 }, uScalePx: { value: H0 / 1080.0 } },
+    uniforms: {
+      uTime: { value: 0 }, uAlpha: { value: 0 }, uScalePx: { value: H0 / 1080.0 },
+      uHeadCol: { value: IS_EMERALD ? new THREE.Vector3(1.0, 0.86, 0.30) : (IS_ROSE ? new THREE.Vector3(1.0, 0.58, 0.84) : new THREE.Vector3(1.0, 0.84, 0.36)) },
+      uTailCol: { value: IS_EMERALD ? new THREE.Vector3(0.24, 0.96, 0.60) : (IS_ROSE ? new THREE.Vector3(0.76, 0.46, 1.0) : new THREE.Vector3(0.68, 0.92, 1.0)) },
+    },
     vertexShader: `
       attribute vec4 aMeta;
       uniform float uTime, uAlpha, uScalePx;
+      uniform vec3 uHeadCol, uTailCol;
       varying vec3 vColor; varying float vA;
       void main() {
         if (uAlpha <= 0.005) { gl_Position = vec4(2,2,2,1); gl_PointSize = 0.0; vA = 0.0; vColor = vec3(1.0); return; }
         float frac = aMeta.x;
         float cycle = fract((uTime - 7.8) / 6.2);
         float h = clamp(cycle - frac * 0.24, 0.0, 1.0);
-        // Smooth edge fade at bottom spawn and crown arrival
         float env = smoothstep(0.0, 0.08, h) * smoothstep(1.0, 0.88, h);
         float r = (6.00 * pow(clamp(1.0 - h * 0.965, 0.0, 1.0), 1.54) + 0.11) * 1.24 + aMeta.y;
         float ang = h * 3.8 * 6.28318 + uTime * 0.45;
@@ -1259,7 +1404,7 @@
         float tailFade = pow(1.0 - frac, 1.65);
         float tw = 0.68 + 0.32 * sin(uTime * 10.0 + aMeta.w * 6.28);
         vA = uAlpha * env * tailFade * tw * mix(0.68, 2.20, exp(-frac * 14.0));
-        vColor = mix(vec3(1.0, 0.84, 0.36), vec3(0.68, 0.92, 1.0), smoothstep(0.16, 0.85, frac));
+        vColor = mix(uHeadCol, uTailCol, smoothstep(0.16, 0.85, frac));
         gl_PointSize = clamp(mix(12.0, 2.2, pow(frac, 0.52)) * (42.0 / max(1.8, -mv.z)) * uScalePx, 1.6, 20.0);
       }
     `,
@@ -1288,7 +1433,11 @@
       snPos[i3]     = side * (4.5 + rand() * 12.5);
       snPos[i3 + 1] = 1.0 + rand() * 13.5;
       snPos[i3 + 2] = 9.5 + rand() * 6.5;
-      const bc = (i % 3 === 0) ? [1.0, 0.88, 0.52] : ((i % 3 === 1) ? [0.62, 0.90, 1.0] : [1.0, 0.72, 0.88]);
+      const bc = IS_EMERALD
+        ? ((i % 3 === 0) ? [1.0, 0.84, 0.32] : ((i % 3 === 1) ? [0.22, 0.92, 0.56] : [1.0, 0.32, 0.40]))
+        : (IS_ROSE
+          ? ((i % 3 === 0) ? [1.0, 0.56, 0.82] : ((i % 3 === 1) ? [0.78, 0.48, 1.0] : [1.0, 0.84, 0.72]))
+          : ((i % 3 === 0) ? [1.0, 0.88, 0.52] : ((i % 3 === 1) ? [0.62, 0.90, 1.0] : [1.0, 0.72, 0.88])));
       snCol[i3] = bc[0]; snCol[i3+1] = bc[1]; snCol[i3+2] = bc[2];
       snMeta[i4] = 28.0 + rand() * 34.0;
       snMeta[i4+1] = 0.28 + rand() * 0.35; // slow float speed
@@ -1507,6 +1656,7 @@
     burstMat.uniforms.uBurstT.value = Math.max(0.0, t - 7.68);
 
     // ==================== HEROIC CAMERA CHOREOGRAPHY ====================
+    const camDir = IS_EMERALD ? -1.0 : 1.0;
     let camX = 0, camY = 5.4, camZ = 18.0;
     let lookX = 0, lookY = 5.4, lookZ = 0;
 
@@ -1523,7 +1673,7 @@
       lookY = lerp(2.5, 4.3, u);
     } else if (t < 7.60) {
       const u = smoothstep(4.15, 7.60, t);
-      const ang = lerp(0.0, 0.44, u);
+      const ang = lerp(0.0, 0.44 * camDir, u);
       const rad = lerp(15.6, 12.8, u);
       camX = Math.sin(ang) * rad; camZ = Math.cos(ang) * rad;
       camY = lerp(4.0, 10.6, u);
@@ -1531,19 +1681,19 @@
     } else if (t < 13.40) {
       const uLin = clamp((t - 7.60) / 5.80, 0.0, 1.0);
       const u = 1.0 - Math.pow(1.0 - uLin, 5.5);
-      const ang = lerp(0.44, 0.02, u);
-      const rad = lerp(12.8, 22.0, u);
+      const ang = lerp(0.44 * camDir, 0.02 * camDir, u);
+      const rad = lerp(12.8, IS_ROSE ? 22.6 : 22.0, u);
       camX = Math.sin(ang) * rad; camZ = Math.cos(ang) * rad;
-      camY = lerp(10.6, 5.2, u);
-      lookY = lerp(11.0, 5.80, u);
+      camY = lerp(10.6, IS_ROSE ? 5.6 : 5.2, u);
+      lookY = lerp(11.0, IS_ROSE ? 6.05 : 5.80, u);
     } else {
       const uS = smoothstep(13.40, 15.20, t);
-      const orbit = Math.sin((t - 13.40) * 0.22) * 0.06 + (VIDEO_MODE ? 0 : dragYaw);
-      const rad = lerp(22.0, 21.4, uS) * (VIDEO_MODE ? 1.0 : dragZoom);
+      const orbit = Math.sin((t - 13.40) * 0.22) * 0.06 * camDir + (VIDEO_MODE ? 0 : dragYaw);
+      const rad = lerp(IS_ROSE ? 22.6 : 22.0, IS_ROSE ? 21.8 : 21.4, uS) * (VIDEO_MODE ? 1.0 : dragZoom);
       camX = Math.sin(orbit) * rad; camZ = Math.cos(orbit) * rad;
-      camY = lerp(5.2, 5.1, uS) + (VIDEO_MODE ? 0 : dragPitch * 8.0);
-      lookX = lerp(0.0, -3.25, uS);
-      lookY = lerp(5.80, 5.85, uS);
+      camY = lerp(IS_ROSE ? 5.6 : 5.2, IS_ROSE ? 5.45 : 5.1, uS) + (VIDEO_MODE ? 0 : dragPitch * 8.0);
+      lookX = lerp(0.0, IS_EMERALD ? 3.35 : (IS_ROSE ? -3.15 : -3.25), uS);
+      lookY = lerp(IS_ROSE ? 6.05 : 5.80, IS_ROSE ? 6.10 : 5.85, uS);
     }
 
     camera.position.set(camX, camY, camZ);
@@ -1587,10 +1737,15 @@
     setVideoTime(0.0);
   } else {
     let t0 = performance.now();
-    document.getElementById('btn-mode').onclick = () => {
-      SURPASS_MODE = !SURPASS_MODE;
-      syncModeLabels();
+    const switchTheme = (key) => {
+      const u = new URL(window.location.href);
+      u.searchParams.set('theme', key);
+      u.searchParams.delete('mode');
+      window.location.href = u.toString();
     };
+    document.getElementById('btn-t-aurora').onclick = () => switchTheme('aurora');
+    document.getElementById('btn-t-emerald').onclick = () => switchTheme('emerald');
+    document.getElementById('btn-t-rose').onclick = () => switchTheme('rose');
     document.getElementById('btn-replay').onclick = () => {
       dragYaw = 0; dragPitch = 0; dragZoom = 1.0;
       t0 = performance.now();
